@@ -1,0 +1,258 @@
+name: AIGC-SDLC Quality Gate Pipeline
+
+on:
+  push:
+    branches: [main, develop, 'release/**']
+  pull_request:
+    branches: [main, develop]
+
+env:
+  NODE_VERSION: '20'
+  PYTHON_VERSION: '3.11'
+  COVERAGE_THRESHOLD: 90
+
+jobs:
+  lint-and-format:
+    name: Lint & Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: ESLint
+        run: npx eslint . --ext .ts,.tsx,.js,.jsx --max-warnings 0
+      - name: Prettier Check
+        run: npx prettier --check .
+
+  contract-verify:
+    name: Contract Verification
+    runs-on: ubuntu-latest
+    needs: lint-and-format
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: OpenAPI Schema Validation
+        run: |
+          for f in $(find . -name "*.yaml" -path "*/api/*"); do
+            npx @redocly/cli lint "$f" || exit 1
+          done
+      - name: JSON Schema Validation
+        run: |
+          for f in $(find . -name "*.schema.json"); do
+            npx ajv validate -s "$f" -d "${f%.schema.json}.json" || true
+          done
+      - name: Contract Structure Check
+        run: node scripts/contract_verify.mjs
+
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: lint-and-format
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: npm audit
+        run: npm audit --audit-level=high
+        continue-on-error: true
+      - name: SAST - Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/default
+            p/owasp-top-ten
+            p/typescript
+            p/javascript
+      - name: Secret Detection
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test-unit:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: [contract-verify, security-scan]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Unit Tests
+        run: npx jest --coverage --coverageThreshold='{"global":{"branches":${{ env.COVERAGE_THRESHOLD }},"functions":${{ env.COVERAGE_THRESHOLD }},"lines":${{ env.COVERAGE_THRESHOLD }},"statements":${{ env.COVERAGE_THRESHOLD }}}}'
+      - name: Upload Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+
+  test-integration:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: test-unit
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Integration Tests
+        run: npx jest --config jest.integration.config.js
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+          REDIS_URL: redis://localhost:6379
+
+  compat-check:
+    name: Compatibility Check
+    runs-on: ubuntu-latest
+    needs: test-unit
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Detect Breaking Changes
+        run: node scripts/compat_check.mjs
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+      - name: SemVer Validation
+        run: node scripts/semver_validate.mjs
+
+  minimal-change-check:
+    name: Minimal Change Check
+    runs-on: ubuntu-latest
+    needs: test-unit
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check Change Scope
+        run: |
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | wc -l)
+          echo "Changed files: $CHANGED_FILES"
+          if [ "$CHANGED_FILES" -gt 20 ]; then
+            echo "::error::Change scope exceeds 20 files ($CHANGED_FILES). Split into smaller PRs per MINIMAL_CHANGE.md."
+            exit 1
+          fi
+      - name: Anti-Pattern Detection
+        run: node scripts/anti_pattern_detect.mjs
+
+  build-and-push:
+    name: Build & Push
+    runs-on: ubuntu-latest
+    needs: [test-integration, compat-check, minimal-change-check]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build & Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main'
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Staging (Canary 10%)
+        run: |
+          echo "Deploying canary (10% traffic) to staging..."
+          kubectl set image deployment/app app=ghcr.io/${{ github.repository }}:${{ github.sha }} --namespace=staging
+          kubectl rollout status deployment/app --namespace=staging --timeout=300s
+
+  deploy-production:
+    name: Deploy to Production (Grayscale)
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Grayscale Phase 1 - Canary (5%)
+        run: |
+          echo "Grayscale Phase 1: 5% canary traffic..."
+          kubectl apply -f k8s/canary-5percent.yaml
+      - name: Grayscale Phase 2 - Expanded (25%)
+        run: |
+          echo "Grayscale Phase 2: 25% traffic..."
+          kubectl apply -f k8s/canary-25percent.yaml
+      - name: Grayscale Phase 3 - Majority (50%)
+        run: |
+          echo "Grayscale Phase 3: 50% traffic..."
+          kubectl apply -f k8s/canary-50percent.yaml
+      - name: Grayscale Phase 4 - Full Rollout
+        run: |
+          echo "Grayscale Phase 4: 100% rollout..."
+          kubectl apply -f k8s/full-rollout.yaml
+      - name: Rollback Verify
+        run: node scripts/rollback_verify.mjs
+
+  audit-report:
+    name: Delivery Audit
+    runs-on: ubuntu-latest
+    needs: deploy-production
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Audit Report
+        run: node scripts/generate_audit_report.mjs
+      - name: Upload Audit Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: reports/audit/

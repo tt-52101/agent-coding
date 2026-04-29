@@ -1,0 +1,78 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        name: Trim Trailing Whitespace
+      - id: end-of-file-fixer
+        name: Fix End of File
+      - id: check-yaml
+        name: Validate YAML
+        args: ['--unsafe']
+      - id: check-json
+        name: Validate JSON
+      - id: check-merge-conflict
+        name: Check Merge Conflicts
+      - id: detect-private-key
+        name: Detect Private Keys
+      - id: no-commit-to-branch
+        name: Protect Main Branch
+        args: ['--branch', 'main']
+      - id: check-added-large-files
+        name: Check Large Files
+        args: ['--maxkb=500']
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.4
+    hooks:
+      - id: gitleaks
+        name: Secret Detection (Gitleaks)
+
+  - repo: https://github.com/pre-commit/mirrors-eslint
+    rev: v9.3.0
+    hooks:
+      - id: eslint
+        name: ESLint
+        args: ['--max-warnings=0']
+        types: [file]
+        files: \.(ts|tsx|js|jsx)$
+
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v4.0.0-alpha.8
+    hooks:
+      - id: prettier
+        name: Prettier Format
+        types_or: [javascript, jsx, ts, tsx, json, yaml, markdown, css, scss]
+
+  - repo: local
+    hooks:
+      - id: contract-verify
+        name: Contract Structure Verify
+        entry: node scripts/contract_verify.mjs
+        language: system
+        types: [file]
+        files: \.(md|yaml|json)$
+        pass_filenames: false
+
+      - id: minimal-change-check
+        name: Minimal Change Scope Check
+        entry: bash -c 'CHANGED=$(git diff --cached --name-only | wc -l); if [ "$CHANGED" -gt 20 ]; then echo "ERROR: Staged files ($CHANGED) exceed 20-file limit per MINIMAL_CHANGE.md"; exit 1; fi'
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: anti-pattern-detect
+        name: Anti-Pattern Detection
+        entry: node scripts/anti_pattern_detect.mjs
+        language: system
+        types: [file]
+        files: \.(ts|tsx|js|jsx)$
+        pass_filenames: false
+
+      - id: semver-validate
+        name: SemVer Validation
+        entry: node scripts/semver_validate.mjs
+        language: system
+        types: [file]
+        files: (package\.json|CHANGELOG\.md)$
+        pass_filenames: false

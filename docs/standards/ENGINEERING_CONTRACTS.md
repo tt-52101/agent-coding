@@ -240,7 +240,7 @@
 
 ## 11. 最小化改动契约 (Minimal Change Contract) 🆕
 
-> **定位**：将模糊的"最小修改原则"量化为可执行的硬性约束
+> **定位**：将模糊的"最小化改动原则"量化为可执行的硬性约束
 > **关联规范**：[MINIMAL_CHANGE.md](./MINIMAL_CHANGE.md)
 
 **产出物**：`IMPACT_REPORT.json`、回滚预案
@@ -325,3 +325,61 @@ AI 在提交前**必须**检测以下反模式：
 | `sensitive_flag` | 是否为敏感配置（密码/密钥/Token） |
 | `rollback_snapshot` | 变更前的配置备份 |
 | `approval_record` | 审批记录 |
+
+---
+
+## 14. AI Agent 协作契约 (Agent Collaboration Contract) 🆕
+
+> **定位**：定义多 Agent 系统的协作协议与通信规范
+> **关联规范**：[AGENTS.md](./AGENTS.md)、[CLAUDE.md](./CLAUDE.md)
+
+**产出物**：`AGENT_WORKFLOW.yaml`、`COMMUNICATION_LOG.json`
+
+**AI 校验逻辑**：Agent 间通信必须遵循统一协议，协作流程必须可追溯、可审计。
+
+### 契约结构要求
+
+#### Agent 角色定义契约
+
+| 字段 | 要求 |
+|:---|:---|
+| `role_id` | 唯一标识：`role-{NAME}` |
+| `role_name` | 角色名称（Perceptor/MemoryKeeper/Reasoner/Executor/Monitor/Coordinator） |
+| `capabilities[]` | 角色具备的技能列表 |
+| `required_models[]` | 支持的 AI 模型列表 |
+| `quality_gates[]` | 质量校验指标 |
+
+#### 消息通信契约
+
+| 字段 | 要求 |
+|:---|:---|
+| `message_id` | 唯一标识：`msg-{UUID}` |
+| `trace_id` | 分布式追踪 ID |
+| `from_role` | 发送方角色 |
+| `to_role` | 接收方角色 |
+| `priority` | `P0` / `P1` / `P2` / `P3` |
+| `method` | 调用方法名 |
+| `params` | 参数对象（JSON） |
+| `timestamp` | 发送时间 |
+| `timeout_ms` | 超时时间 |
+
+#### 响应消息契约
+
+| 字段 | 要求 |
+|:---|:---|
+| `status` | `SUCCESS` / `FAILED` / `TIMEOUT` |
+| `result` | 结果数据（成功时） |
+| `error` | 错误信息（失败时） |
+| `metrics.execution_time_ms` | 执行耗时 |
+| `metrics.quality_score` | 质量评分 |
+
+#### 工作流定义契约
+
+| 字段 | 要求 |
+|:---|:---|
+| `workflow_id` | 唯一标识 |
+| `name` | 工作流名称 |
+| `version` | 版本号 |
+| `stages[]` | 阶段数组 |
+| 每阶段 `name` + `role` + `skills[]` + `next` | 阶段配置 |
+| `error_handling` | 错误处理策略 |

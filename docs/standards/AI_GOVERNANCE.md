@@ -15,7 +15,7 @@
 | 1. 需求解析 | 语义解耦、约束提取、边界探测 | MECE 原则：需求互斥且完备；**反向约束**：定义「不做」什么 | `PRD.md`、`USER_STORY.json` | `PRD_TEMPLATE.md` |
 | **1.5 变更管理**（横向） | **版本控制、变更追踪、影响传播、兼容性保障** | **版本号语义化(SemVer)；变更分级(P0-P3)；影响分析自动化；回滚方案强制** | `CHANGELOG.md`、`CHANGE_REQUEST.yaml`、`IMPACT_ANALYSIS.md`、`ROLLBACK_PLAN.md` | `CHANGELOG_TEMPLATE.md`、`IMPACT_ANALYSIS_TEMPLATE.md`、`ROLLBACK_PLAN_TEMPLATE.md` |
 | 2. 架构设计 | 拓扑建模、伸缩逻辑设计、容错推演 | 高可用：7×24h 故障转移设计；弹性：计算与存储完全解耦 | `ARCHITECTURE.md`、`DEPLOY.yaml` | `ARCHITECTURE_TEMPLATE.md` |
-| 3. 契约定义 | 协议选型（gRPC/REST）、幂等设计 | 版本化：API 强制 Semantic Versioning；契约化：OpenAPI 3.1 零歧义；**兼容性声明强制(Breaking/Non-Breaking)** | `API.yaml`、`SKILL.md`、`COMPATIBILITY_MATRIX.md` | `API_SPEC_TEMPLATE.md` |
+| 3. 契约定义 | 协议选型（gRPC/REST）、幂等设计 | 版本化：API 强制 SemVer (Semantic Versioning)；契约化：OpenAPI 3.1 零歧义；**兼容性声明强制(Breaking/Non-Breaking)** | `API.yaml`、`SKILL.md`、`COMPATIBILITY_MATRIX.md` | `API_SPEC_TEMPLATE.md` |
 | 4. 数据建模 | 范式平衡、分片策略、一致性评估 | CAP 取舍：明确最终一致性或强一致性；性能：核心 SQL 执行计划预测；**Schema 演进安全(向前+向后兼容)** | `DATABASE_DDL.sql`、`CONSISTENCY.md` | `DATA_MODEL_TEMPLATE.md` |
 | 5. TDD 驱动 | 测试用例先验、边界值覆盖、压测模拟 | 红绿重构：先写必败测试；覆盖率：核心链路单元测试覆盖率 **≥ 90%**；**兼容性测试矩阵(v1→v2/v2→v1)** | `TEST_SPEC.js`、`STUB_API.go` | `TEST_SPEC_TEMPLATE.md` |
 | 6. 代码实现 | 插件化编程、结构化日志、全链路追踪 | Clean Code：无硬编码，依赖注入；可观测性：OTel 强制埋点；**最小化改动原则(粒度量化+影响扫描)** | `SRC_CODE`、`DOCKERFILE`、`IMPACT_REPORT.json` | - |
@@ -67,6 +67,9 @@ docs/standards/
 ├── VERSION_ITERATION.md              # 🆕 需求版本迭代管理规范
 ├── VERSION_COMPATIBILITY.md          # 🆕 功能版本兼容性方案规范
 ├── MINIMAL_CHANGE.md                 # 🆕 最小化改动原则规范
+├── AGENTS.md                         # 🆕 AI 智能体协作规范
+├── CLAUDE.md                         # 🆕 Claude 智能体执行规范
+├── DISASTER_RECOVERY.md              # 🆕 灾备能力方案
 └── templates/                        # 阶段文档模板
     ├── PRD_TEMPLATE.md               # 需求解析模板
     ├── ARCHITECTURE_TEMPLATE.md      # 架构设计模板
@@ -76,7 +79,8 @@ docs/standards/
     ├── AUDIT_REPORT_TEMPLATE.md      # 交付审计模板
     ├── CHANGELOG_TEMPLATE.md         # 🆕 变更日志模板
     ├── IMPACT_ANALYSIS_TEMPLATE.md   # 🆕 变更影响分析报告模板
-    └── ROLLBACK_PLAN_TEMPLATE.md     # 🆕 回滚预案模板
+    ├── ROLLBACK_PLAN_TEMPLATE.md     # 🆕 回滚预案模板
+    └── AI_CODE_REVIEW_CHECKLIST.md   # 🆕 AI 生成代码审查清单
 ```
 
 ### 模板使用规范
@@ -105,7 +109,42 @@ docs/standards/
 
 ---
 
-## 6. 总结
+## 6. AI Agent（智能体）协作规范
+
+### 6.1 角色定义
+
+本项目采用多 Agent 协作架构，定义以下 6 个核心角色：
+
+| 角色 | 中文名称 | 核心职责 | 参考文档 |
+|:---|:---|:---|:---|
+| Perceptor | 感知者 | 需求解析、语义理解、意图识别 | [AGENTS.md](./AGENTS.md) |
+| MemoryKeeper | 记忆守护者 | 知识存储、版本管理、历史追溯 | [AGENTS.md](./AGENTS.md) |
+| Reasoner | 推理者 | 影响分析、方案评估、风险预测 | [AGENTS.md](./AGENTS.md) |
+| Executor | 执行者 | 代码生成、文档编写、测试生成 | [AGENTS.md](./AGENTS.md) |
+| Monitor | 监控者 | 合规检查、质量校验、安全扫描 | [AGENTS.md](./AGENTS.md) |
+| Coordinator | 协调者 | 任务分发、流程编排、冲突解决 | [AGENTS.md](./AGENTS.md) |
+
+### 6.2 模型适配
+
+针对不同 AI 模型，制定专属执行规范：
+
+| 模型 | 适用角色 | 参考文档 |
+|:---|:---|:---|
+| Claude 3 Opus | Perceptor、Reasoner、Monitor | [CLAUDE.md](./CLAUDE.md) |
+| Claude 3 Sonnet | MemoryKeeper、Executor、Coordinator | [CLAUDE.md](./CLAUDE.md) |
+| CodeX / CodeLlama | Executor | - |
+| GPT-4 | 通用角色 | - |
+
+### 6.3 协作原则
+
+1. **职责分离**：每个角色专注单一职责
+2. **通信规范**：遵循 JSON-RPC 2.0 协议
+3. **状态隔离**：角色间状态通过 MemoryKeeper 共享
+4. **故障降级**：支持多模型切换
+
+---
+
+## 7. 总结
 
 本规范旨在将 AI 辅助开发从「碎片化的代码生成」提升至「确定性的软件工程」。通过本矩阵的闭环治理，确保每一行由 AI 产出的代码都具备工业级的鲁棒性与可维护性。
 
@@ -125,3 +164,5 @@ docs/standards/
 | **最小化改动与回滚保障** | ✅ 🆕 | MINIMAL_CHANGE.md |
 | **变更控制约束** | ✅ 🆕 | AI_CONSTRAINTS.md §10 |
 | **回滚保障约束** | ✅ 🆕 | AI_CONSTRAINTS.md §11 |
+| **AI Agent（智能体）协作** | ✅ 🆕 | AGENTS.md |
+| **Claude 执行规范** | ✅ 🆕 | CLAUDE.md |
