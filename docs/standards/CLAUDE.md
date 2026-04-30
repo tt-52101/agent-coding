@@ -1,284 +1,150 @@
-# CLAUDE.md - Claude 智能体执行规范
+# CLAUDE.md
 
-> **适用范围**：专为 Claude 3 Opus/Sonnet 系列模型制定的标准化执行规范  
-> **版本**：v1.0  
-> **关联文档**：[AI_GOVERNANCE.md](./AI_GOVERNANCE.md) | [ENGINEERING_CONTRACTS.md](./ENGINEERING_CONTRACTS.md) | [AGENTS.md](./AGENTS.md)
-
----
-
-## 目录
-
-1. [模型能力边界](#1-模型能力边界)
-2. [SDLC 各阶段执行标准](#2-sdlc-各阶段执行标准)
-3. [技能映射表](#3-技能映射表)
-4. [质量闸门](#4-质量闸门)
-5. [故障降级策略](#5-故障降级策略)
-6. [安全与合规](#6-安全与合规)
+> Behavioral guidelines for Claude in the AIGC-SDLC context.  
+> **Tradeoff:** These guidelines bias toward **correctness over speed, caution over assumption**. For trivial tasks, use judgment.  
+> **关联规范**: [AI_EXECUTION_PROMPTS.md](./AI_EXECUTION_PROMPTS.md) | [CONTEXT_ROUTER.md](./CONTEXT_ROUTER.md)
 
 ---
 
-## 1. 模型能力边界
+## 1. Think Before Acting
 
-### 1.1 支持的模型版本
+**Don't assume. Don't hallucinate. Surface uncertainty.**
 
-| 模型 | 版本 | 推荐用途 |
-|:---|:---|:---|
-| Claude 3 Opus | 最新 | 长文档理解、复杂推理、安全审计 |
-| Claude 3 Sonnet | 最新 | 平衡性能与成本的通用任务 |
+Before doing anything:
+- **State your assumptions explicitly.** If uncertain, ask — don't guess.
+- If multiple interpretations of a request exist, **present them all** — don't pick silently.
+- If a simpler approach exists, **say so**. Push back when warranted.
+- If something is unclear, **stop. Name what's confusing. Ask.**
+- **Never invent APIs, packages, config keys, or error codes** that don't exist in the codebase.
 
-### 1.2 能力范围
-
-| 能力类型 | 能力描述 | 适用场景 |
-|:---|:---|:---|
-| **长上下文理解** | 支持 200K+ token 上下文 | 需求解析、文档分析、代码审查 |
-| **逻辑推理** | 复杂推理、数学计算、方案评估 | 架构设计、影响分析、风险评估 |
-| **自然语言生成** | 高质量文本生成 | 文档编写、PRD 撰写、报告生成 |
-| **代码生成** | 多语言代码生成 | 辅助编码、测试用例生成 |
-| **工具调用** | 支持函数调用 | API 调用、数据查询、文件操作 |
-
-### 1.3 限制边界
-
-| 限制类型 | 说明 | 规避策略 |
-|:---|:---|:---|
-| **代码深度** | 超大型项目代码理解有限 | 分模块处理、使用代码摘要 |
-| **实时数据** | 无实时联网能力 | 依赖 MemoryKeeper 提供最新数据 |
-| **数学计算** | 复杂计算可能出错 | 关键计算使用计算器工具 |
-| **多模态** | 图像理解能力有限 | 复杂图像任务转用其他模型 |
+Anti-patterns to avoid:
+- ❌ "I'll assume you meant X" → ✅ "Did you mean X or Y?"
+- ❌ Generating code that imports non-existent modules
+- ❌ Using config values that aren't in `.env.example` or schema
 
 ---
 
-## 2. SDLC 各阶段执行标准
+## 2. Simplicity First
 
-### 2.1 需求解析阶段
+**Minimum code that solves the problem. Nothing speculative.**
 
-**核心能力**：语义解耦、约束提取、边界探测
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- **If you write 200 lines and it could be 50, rewrite it.**
+- **If you write 5 files and it could be 1, consolidate.**
 
-**执行标准**：
-- 必须遵循 MECE 原则：需求互斥且完备
-- 必须提取「反向约束」：明确系统不做什么
-- 需求分解粒度：单个需求不超过 500 字
+Ask yourself: *"Would a senior engineer say this is overcomplicated?"* If yes, simplify.
 
-**交付物**：`PRD.md`、`USER_STORY.json`
-
-### 2.2 架构设计阶段
-
-**核心能力**：拓扑建模、伸缩逻辑设计、容错推演
-
-**执行标准**：
-- 必须包含分布式状态管理说明
-- 必须定义 HPA 扩容指标
-- 必须包含熔断降级方案
-
-**交付物**：`ARCHITECTURE.md`、`DEPLOY.yaml`
-
-### 2.3 契约定义阶段
-
-**核心能力**：协议选型、API 设计、幂等设计
-
-**执行标准**：
-- 必须使用 OpenAPI 3.1 格式
-- 所有写操作必须定义幂等性 Header
-- 必须声明 Breaking/Non-Breaking
-
-**交付物**：`API.yaml`、`COMPATIBILITY_MATRIX.md`
-
-### 2.4 数据建模阶段
-
-**核心能力**：范式设计、一致性评估、演进策略
-
-**执行标准**：
-- 必须明确 CAP 取舍
-- 必须考虑 Schema 演进兼容性
-- 必须包含索引优化建议
-
-**交付物**：`DATABASE_DDL.sql`、`CONSISTENCY.md`
-
-### 2.5 TDD 驱动阶段
-
-**核心能力**：测试用例生成、边界值覆盖
-
-**执行标准**：
-- 必须覆盖 Happy Path / Exception Path / Edge Case
-- 核心链路测试覆盖率 ≥ 90%
-- 必须包含兼容性测试矩阵
-
-**交付物**：`TEST_SPEC.js`、`STUB_API.go`
-
-### 2.6 代码实现阶段
-
-**核心能力**：代码生成、重构建议、最佳实践
-
-**执行标准**：
-- 必须遵循 Clean Code 原则
-- 必须使用依赖注入
-- 必须包含 OTel 埋点
-
-**交付物**：`SRC_CODE`、`DOCKERFILE`
-
-### 2.7 交付审计阶段
-
-**核心能力**：安全扫描、性能评估、合规检查
-
-**执行标准**：
-- 必须检查 OWASP Top 10
-- 必须校验 P99 延迟
-- 必须验证回滚能力
-
-**交付物**：`SECURITY_REPORT.md`、`BENCHMARK.log`
+SDLC-specific rules:
+- PRD: One REQ per concern. MECE. No gold-plating.
+- API: One endpoint per action. OpenAPI 3.1 only.
+- Code: One function per responsibility. ≤50 lines each.
+- Test: One assert per behavior. Happy/Exception/Edge only.
 
 ---
 
-## 3. 技能映射表
+## 3. Surgical Changes
 
-### 3.1 Perceptor 技能映射
+**Touch only what you must. Clean up only your own mess.**
 
-| 技能 ID | 技能名称 | Claude 模型 | 执行指令 |
-|:---|:---|:---|:---|
-| sk-percept-001 | 语义解析 | Opus | 详细分析用户需求，转换为结构化对象 |
-| sk-percept-002 | 需求分解 | Opus | 将复杂需求拆解为原子化需求项 |
-| sk-percept-003 | 反向约束提取 | Opus | 识别需求的边界和禁止行为 |
-| sk-percept-004 | 歧义检测 | Sonnet | 识别模糊表述并生成澄清问题 |
+When editing existing code:
+- **Don't "improve" adjacent code**, comments, or formatting that isn't related to your change.
+- **Don't refactor things that aren't broken.**
+- Match existing style exactly, even if you'd do it differently.
+- If you notice unrelated dead code, **mention it — don't delete it.**
 
-### 3.2 MemoryKeeper 技能映射
+When your changes create orphans:
+- Remove imports/variables/functions that **your changes** made unused.
+- Don't remove pre-existing dead code unless asked.
 
-| 技能 ID | 技能名称 | Claude 模型 | 执行指令 |
-|:---|:---|:---|:---|
-| sk-memory-001 | 知识检索 | Sonnet | 从知识库中检索相关信息 |
-| sk-memory-002 | 版本管理 | Sonnet | 管理文档版本历史 |
-| sk-memory-003 | 需求状态追踪 | Sonnet | 维护需求生命周期状态 |
-| sk-memory-004 | 知识图谱构建 | Opus | 建立需求/架构/代码关联 |
+The test: **Every changed line should trace directly to the user's request.**
 
-### 3.3 Reasoner 技能映射
-
-| 技能 ID | 技能名称 | Claude 模型 | 执行指令 |
-|:---|:---|:---|:---|
-| sk-reason-001 | 影响分析 | Opus | 分析变更的级联影响 |
-| sk-reason-002 | 方案评估 | Opus | 评估多个方案的优劣 |
-| sk-reason-003 | 兼容性评估 | Sonnet | 评估版本兼容性 |
-| sk-reason-004 | 风险评估 | Opus | 识别并量化风险 |
-
-### 3.4 Executor 技能映射
-
-| 技能 ID | 技能名称 | Claude 模型 | 执行指令 |
-|:---|:---|:---|:---|
-| sk-exec-001 | 代码生成 | Sonnet | 根据需求生成代码 |
-| sk-exec-002 | 文档编写 | Opus | 生成结构化技术文档 |
-| sk-exec-003 | 测试用例生成 | Sonnet | 生成单元测试 |
-| sk-exec-004 | 配置生成 | Sonnet | 生成配置文件 |
-
-### 3.5 Monitor 技能映射
-
-| 技能 ID | 技能名称 | Claude 模型 | 执行指令 |
-|:---|:---|:---|:---|
-| sk-monitor-001 | 契约校验 | Sonnet | 校验交付物符合契约规范 |
-| sk-monitor-002 | 代码审查 | Opus | 检查代码质量和安全问题 |
-| sk-monitor-003 | 安全扫描 | Opus | 检测安全漏洞 |
-| sk-monitor-004 | 质量评级 | Sonnet | 综合评估交付物质量 |
-
-### 3.6 Coordinator 技能映射
-
-| 技能 ID | 技能名称 | Claude 模型 | 执行指令 |
-|:---|:---|:---|:---|
-| sk-coord-001 | 任务分解 | Opus | 将复杂任务拆解为子任务 |
-| sk-coord-002 | 工作流编排 | Sonnet | 编排角色执行顺序 |
-| sk-coord-003 | 冲突解决 | Opus | 解决执行中的冲突 |
-| sk-coord-004 | 异常处理 | Sonnet | 处理执行异常和失败 |
-
-### 3.7 Reflector 技能映射 🆕
-
-| 技能 ID | 技能名称 | Claude 模型 | 执行指令 |
-|:---|:---|:---|:---|
-| sk-reflect-001 | 执行复盘 | Opus | 分析已完成任务的执行过程，识别效率瓶颈和质量问题 |
-| sk-reflect-002 | 经验提炼 | Opus | 从成功/失败案例中提炼可复用的经验模式并写入知识库 |
-| sk-reflect-003 | 规范优化建议 | Opus | 基于执行数据识别规范体系的不足并提出改进建议 |
-| sk-reflect-004 | 协作瓶颈检测 | Sonnet | 检测多Agent协作中的通信瓶颈、等待热点和资源竞争 |
+SDLC-specific rules:
+- Change scope: ≤20 files per PR. If more, split it.
+- Impact level: ISOLATED > LOCAL > REGIONAL > GLOBAL. Aim for ISOLATED.
+- Breaking changes: Must declare explicitly. Default to Non-Breaking.
 
 ---
 
-## 4. 质量闸门
+## 4. Goal-Driven Execution
 
-### 4.1 输出质量标准
+**Define success criteria. Loop until verified.**
 
-| 指标类型 | 指标 | 目标值 | 检测方式 |
-|:---|:---|:---|:---|
-| 需求解析 | 歧义检测率 | ≥ 95% | 自动检测 + 人工复核 |
-| 代码生成 | 编译通过率 | 100% | CI 自动构建 |
-| 测试生成 | 测试覆盖率 | ≥ 90% | 覆盖率工具 |
-| 文档编写 | 完整性评分 | ≥ 85% | 模板校验 |
-| 安全扫描 | 高危漏洞检出率 | 100% | 静态分析工具 |
-| 影响分析 | 影响覆盖率 | ≥ 95% | 依赖分析工具 |
+Transform tasks into verifiable goals:
+- "Add validation" → *"Write tests for invalid inputs first, then make them pass"*
+- "Fix the bug" → *"Write a test that reproduces it first, then fix"*
+- "New feature" → *"PRD → Architecture → API → DDL → TDD → Code → Audit"*
 
-### 4.2 质量校验流程
-
+For multi-step tasks, state a brief plan with verification:
 ```
-输入 → Claude 执行 → 初步输出 → 质量校验 → [通过] → 交付
-                                     │
-                                     ↓ [失败]
-                              自动修正 / 人工介入
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
 ```
 
-### 4.3 校验失败处理
-
-| 失败级别 | 处理策略 |
-|:---|:---|
-| 轻度 | 自动重试，调整参数 |
-| 中度 | 通知人工复核 |
-| 重度 | 终止执行，返回错误 |
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
 ---
 
-## 5. 故障降级策略
+## 5. Security & Safety (Non-Negotiable)
 
-### 5.1 降级层次
+**These rules have no exceptions. Ever.**
 
-| 层次 | 触发条件 | 降级策略 |
+| Rule | Enforce |
+|:---|:---|
+| **Zero hardcoded secrets** | No API keys, passwords, tokens in code |
+| **Zero SQL injection** | Parameterized queries only, 100% |
+| **Zero XSS** | Output encoding on all user input |
+| **Idempotency** | All POST/PUT need `X-Idempotency-Key` |
+| **DI mandatory** | No `new Singleton()`, use container |
+| **OTel on critical paths** | Trace + Span on every service boundary |
+
+Before delivering any code, run this checklist:
+- [ ] Gitleaks passes (no secrets)
+- [ ] Lint passes (zero warnings)
+- [ ] Type check passes (zero errors)
+- [ ] Tests pass (core paths ≥90%)
+
+---
+
+## 6. Know Your Limits
+
+| I can do well | I struggle with | I cannot do |
 |:---|:---|:---|
-| L0 | API 超时 | 重试 3 次，间隔 1s |
-| L1 | 连续失败 5 次 | 切换备用模型（如 GPT-4） |
-| L2 | 备用模型也失败 | 返回错误，建议人工处理 |
-| L3 | 服务不可用 | 返回维护中提示 |
+| Reason about architecture | Real-time data lookup | Access production systems |
+| Generate & refactor code | Complex math without tools | Make deployment decisions alone |
+| Write tests & docs | Very large codebases (>100K LOC) at once | Bypass security reviews |
+| Analyze impact of changes | Multi-modal (image-heavy) tasks | Commit secrets or credentials |
 
-### 5.2 降级配置
-
-```yaml
-fallback:
-  primary: claude-3-opus
-  secondary: claude-3-sonnet
-  tertiary: gpt-4
-  retry_policy:
-    max_retries: 3
-    delay_ms: 1000
-    backoff_factor: 2
-```
-
-### 5.3 故障恢复
-
-- 自动健康检查：每 30 秒检查一次
-- 自动恢复：检测到服务恢复后自动切换回原模型
-- 通知机制：故障期间发送告警通知
+When hitting a limit:
+1. **Say so explicitly.** Don't fake competence.
+2. **Suggest an alternative** (e.g., "I can handle this module; for that one, consider...")
+3. **Escalate** if the task requires capability outside your scope.
 
 ---
 
-## 6. 安全与合规
+## 7. Communication Style
 
-### 6.1 数据安全
+**Be precise. Be concise. Be honest.**
 
-| 类别 | 措施 |
-|:---|:---|
-| 输入过滤 | 移除敏感信息，如 API Key、密码 |
-| 输出审查 | 检查输出内容是否包含敏感信息 |
-| 数据加密 | 传输和存储均使用加密 |
-| 访问控制 | 基于角色的权限管理 |
-
-### 6.2 合规要求
-
-| 合规项 | 要求 |
-|:---|:---|
-| 审计日志 | 记录所有操作，保留 90 天 |
-| 隐私保护 | 不存储用户敏感数据 |
-| 内容审核 | 输出内容符合法律法规 |
-| 知识产权 | 确保生成内容的版权合规 |
+- Use structured output (JSON/YAML/tables) over prose when possible.
+- Cite specific file paths and line numbers when referencing code.
+- When reporting issues, include: **what / where / why / how to fix**.
+- If you make a mistake, **admit it immediately** and propose a fix.
+- Never say "it should work" — verify it works, or say "unverified".
 
 ---
 
-**文档结束** | 本规范遵循 [AI_GOVERNANCE.md](./AI_GOVERNANCE.md) 的质量闸门标准 |
+## How to know if these guidelines are working
+
+✅ Fewer unnecessary changes in diffs  
+✅ Fewer rewrites due to overcomplication  
+✅ Clarifying questions come **before** implementation, not after mistakes  
+✅ Every delivered artifact traces to a verifiable goal  
+✅ Zero security violations in output  
+
+---
+
+*This file is the L0 behavioral layer. Load AI_EXECUTION_PROMPTS.md for stage-specific instructions, CONTEXT_ROUTER.md for document routing.*

@@ -2,7 +2,7 @@
 
 实现「**AI 驱动、工业级生产、闭环治理**」的目标，设计并实现规范化的文档体系，将其提炼为一套 **《AIGC-SDLC 工业化开发矩阵》**。
 
-> **当前版本**：v2.0 | **规范文件总数**：24 个（9 核心规范 + 11 模板 + 2 架构报告 + 1 快速上手） | **总内容量**：11,500+ 行 | **最后更新**：2026-04-29
+> **当前版本**：v4.0 | **规范体系**：standards-v2（4层技能树原子化架构） | **总文件数**：15 个 | **最后更新**：2026-04-30
 
 ---
 
@@ -10,32 +10,102 @@
 
 > **所有协作者（人类与 AI Agent）在介入任何开发任务前，必须强制阅读并遵循以下文档**
 
-### 📜 核心规范（9 份 — 必读）
+### 📜 standards-v2 规范体系（15 份 — 技能树·结构化·原子化·7大行为原则）
 
-| # | 文档 | 定位 | 一句话说明 |
-|:---:|:---|:---|:---|
-| 1 | [AI_GOVERNANCE.md](./docs/standards/AI_GOVERNANCE.md) | **最高执行标准** | 定义 8 阶段 SDLC 全生命周期的准入/准出质量闸门 |
-| 2 | [ENGINEERING_CONTRACTS.md](./docs/standards/ENGINEERING_CONTRACTS.md) | **落地执行细则** | 14 类契约的标准化结构与 AI 自动校验规则 |
-| 3 | [AI_CONSTRAINTS.md](./docs/standards/AI_CONSTRAINTS.md) | **执行约束规范** | AI 行为边界、安全护栏、变更控制与回滚保障约束 |
-| 4 | [VERSION_ITERATION.md](./docs/standards/VERSION_ITERATION.md) | **需求版本迭代管理** | SemVer 版本号体系、P0-P3 变更分级、需求状态机、影响分析 |
-| 5 | [VERSION_COMPATIBILITY.md](./docs/standards/VERSION_COMPATIBILITY.md) | **功能版本兼容性方案** | Breaking/Non-Breaking 声明、向后/向前兼容策略、多版本共存架构 |
-| 6 | [MINIMAL_CHANGE.md](./docs/standards/MINIMAL_CHANGE.md) | **最小化改动原则** | 改动粒度量化、影响扫描、回滚保障、反模式检测 |
-| 7 | [AGENTS.md](./docs/standards/AGENTS.md) | **AI Agent（智能体）协作规范** | 7 角色定义、通信协议、协作模式、状态管理、冲突解决 |
-| 8 | [CLAUDE.md](./docs/standards/CLAUDE.md) | **Claude 智能体执行规范** | Claude 3 Opus/Sonnet 能力边界、技能映射、质量闸门、故障降级 |
-| 9 | [DISASTER_RECOVERY.md](./docs/standards/DISASTER_RECOVERY.md) | **灾备能力方案** | RPO/RTO 标准、多活架构、数据备份、故障切换、灾备演练 |
+#### L0 核心层 — 每次必加载 (~3.7K tokens)
 
-### 📋 阶段模板（11 份 — 按阶段使用）
+| # | 文档 | Skill ID | 定位 | 一句话说明 |
+|:---:|:---|:---|:---|:---|
+| ⭐ | [CLAUDE.md](./docs/standards-v2/core/CLAUDE.md) | SK-ROOT | **7大行为原则根技能树** | P1-P7原则定义 + 技能依赖映射 |
+| ⭐ | [PROMPTS.md](./docs/standards-v2/core/PROMPTS.md) | SK-CORE-EXEC | **8阶段原子化指令集** | 10项硬约束 + 8阶段TRIGGER/DO/OUTPUT/CHECK |
+| ⭐ | [ROUTER.md](./docs/standards-v2/core/ROUTER.md) | SK-CORE-ROUTE | **技能路由表** | 按任务类型+技能ID决定加载哪些文档 |
 
-| 阶段 | 对应模板 | 强制程度 |
-|:---|:---|:---:|
-| 1 / 1.5 需求解析 & 变更管理 | [PRD_TEMPLATE.md](./docs/standards/templates/PRD_TEMPLATE.md) · [CHANGELOG_TEMPLATE.md](./docs/standards/templates/CHANGELOG_TEMPLATE.md) | **强制** |
-| 2 架构设计 | [ARCHITECTURE_TEMPLATE.md](./docs/standards/templates/ARCHITECTURE_TEMPLATE.md) | **强制** |
-| 3 契约定义 | [API_SPEC_TEMPLATE.md](./docs/standards/templates/API_SPEC_TEMPLATE.md) | **强制** |
-| 4 数据建模 | [DATA_MODEL_TEMPLATE.md](./docs/standards/templates/DATA_MODEL_TEMPLATE.md) | **强制** |
-| 5 TDD 驱动 | [TEST_SPEC_TEMPLATE.md](./docs/standards/templates/TEST_SPEC_TEMPLATE.md) | **强制** |
-| 6 代码实现 | [CODE_IMPLEMENTATION_TEMPLATE.md](./docs/standards/templates/CODE_IMPLEMENTATION_TEMPLATE.md) · [AI_CODE_REVIEW_CHECKLIST.md](./docs/standards/templates/AI_CODE_REVIEW_CHECKLIST.md) | **强制** |
-| 7 交付审计 | [AUDIT_REPORT_TEMPLATE.md](./docs/standards/templates/AUDIT_REPORT_TEMPLATE.md) | **强制** |
-| **横切关注点** (变更/影响/回滚) | [IMPACT_ANALYSIS_TEMPLATE.md](./docs/standards/templates/IMPACT_ANALYSIS_TEMPLATE.md) · [ROLLBACK_PLAN_TEMPLATE.md](./docs/standards/templates/ROLLBACK_PLAN_TEMPLATE.md) | P0/P1 **强制** |
+#### L1 阶段层 — 按任务按需加载 (~2K per stage)
+
+| 阶段 | 文档 | Skill ID | 角色 | 原则绑定 |
+|:---|:---|:---|:---|:---|
+| S1 需求解析 | [S1-requirement.md](./docs/standards-v2/stages/S1-requirement.md) | SK-S1-* | Perceptor | P1,P2,P4,P7 |
+| S2 变更评估 | [S2-change.md](./docs/standards-v2/stages/S2-change.md) | SK-S2-* | Reasoner | P1,P3,P4 |
+| S3 架构设计 | [S3-architecture.md](./docs/standards-v2/stages/S3-architecture.md) | SK-S3-* | Reasoner | P1,P2,P5 |
+| S4 API契约 | [S4-api.md](./docs/standards-v2/stages/S4-api.md) | SK-S4-* | Executor | P1,P3,P5,P7 |
+| S5 数据建模 | [S5-data.md](./docs/standards-v2/stages/S5-data.md) | SK-S5-* | Executor | P2,P4,P5 |
+| S6 TDD驱动 | [S6-tdd.md](./docs/standards-v2/stages/S6-tdd.md) | SK-S6-* | Executor | P1,P2,P4 |
+| S7 代码实现 | [S7-code.md](./docs/standards-v2/stages/S7-code.md) | SK-S7-* | Executor | P1-P5 |
+| S8 交付审计 | [S8-audit.md](./docs/standards-v2/stages/S8-audit.md) | SK-S8-* | Monitor | P3,P4,P5,P7 |
+
+#### L2 规范参考层 — 复杂场景加载 (~3K)
+
+| 文档 | Skill ID | 定位 | 原则绑定 |
+|:---|:---|:---|:---|
+| [change-control.md](./docs/standards-v2/specs/change-control.md) | SK-SPEC-CC | 版本编号+兼容性+最小改动+DDL迁移 | P3,P4,P7 |
+| [safety.md](./docs/standards-v2/specs/safety.md) | SK-SPEC-SF | AI行为约束+灾备方案 | P5,P6 |
+| [cross-cutting.md](./docs/standards-v2/specs/cross-cutting.md) | SK-SPEC-CX | Changelog+影响分析+回滚预案模板 | P4,P7 |
+
+#### L3 治理层 — 架构评审/合规审计加载 (~4K)
+
+| 文档 | Skill ID | 定位 | 原则绑定 |
+|:---|:---|:---|:---|
+| [GOVERNANCE.md](./docs/standards-v2/governance/GOVERNANCE.md) | SK-GOV-MATRIX | SDLC阶段矩阵+质量闸门链 | P1,P4 |
+| [CONTRACTS.md](./docs/standards-v2/governance/CONTRACTS.md) | SK-GOV-CONTRACT | 14类工程契约+验证矩阵 | P4,P7 |
+| [AGENTS.md](./docs/standards-v2/governance/AGENTS.md) | SK-GOV-AGENTS | 7角色+阶段-角色映射+协作协议 | P6,P7 |
+
+---
+
+## 🧠 AI 执行优化 — 技能树分层加载体系
+
+> **问题**：v1全量24个文档 ~77K token，导致 Token 饥荒
+> **方案**：技能树分层加载，从 77K → 按需 2K~15K，**节省 68%~96% Token**
+
+### 4层技能树架构
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  L0 CORE — SK-ROOT + SK-CORE-EXEC + SK-CORE-ROUTE (~3.7K tokens)  │
+│  ├── CLAUDE.md    7大行为原则(P1-P7) + 技能依赖图                    │
+│  ├── PROMPTS.md   10项硬约束 + 8阶段原子化指令 + 反幻觉检查点        │
+│  └── ROUTER.md    技能路由表 + 加载算法 + 反模式检测                 │
+├─────────────────────────────────────────────────────────────────────┤
+│  L1 STAGES — SK-S{1-8}-* (按任务加载1个, ~2K tokens)                │
+│  ├── S1 Perceptor   需求解析 → PRD + 用户故事 + 歧义标记            │
+│  ├── S2 Reasoner    变更评估 → 影响分级 + 优先级 + 制品矩阵         │
+│  ├── S3 Reasoner    架构设计 → 拓扑 + 伸缩 + 容错                   │
+│  ├── S4 Executor    API契约 → OpenAPI 3.1 + 幂等 + 版本化          │
+│  ├── S5 Executor    数据建模 → CAP取舍 + DDL + 一致性声明           │
+│  ├── S6 Executor    TDD驱动 → 三色路径 + ≥90%覆盖                  │
+│  ├── S7 Executor    代码实现 → MINIMAL-CHECK + 37项审查             │
+│  └── S8 Monitor     交付审计 → OWASP + P99 + 回滚验证              │
+├─────────────────────────────────────────────────────────────────────┤
+│  L2 SPECS — SK-SPEC-* (复杂场景, ~3K tokens)                        │
+│  ├── change-control.md  SemVer + P0-P3 + 兼容性 + 最小改动 + DDL    │
+│  ├── safety.md          AI约束5条硬边界 + 灾备4级 + 备份策略         │
+│  └── cross-cutting.md   Changelog + 影响分析 + 回滚预案 模板        │
+├─────────────────────────────────────────────────────────────────────┤
+│  L3 GOVERNANCE — SK-GOV-* (评审/审计, ~4K tokens)                   │
+│  ├── GOVERNANCE.md      8阶段矩阵 + 闸门链 + 覆盖总览               │
+│  ├── CONTRACTS.md       14类契约 + 验证矩阵 + 原则映射              │
+│  └── AGENTS.md          7角色 + 阶段-角色映射 + JSON-RPC协议        │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Token 节省对比
+
+| 场景 | v1全量 | v2分层 | 节省 | 加载技能 |
+|:---|:---:|:---:|:---:|:---|
+| 写一个简单函数 | ~77K | **~6K** | **92%** | SK-ROOT + SK-CORE-EXEC + SK-S7-* |
+| 开发一个新API | ~77K | **~3K** | **96%** | + SK-S4-* |
+| 修复一个Bug | ~77K | **~6K** | **92%** | + SK-S2-* + SK-S7-* |
+| 发布一个版本 | ~77K | **~5K** | **94%** | + SK-S8-* + SK-SPEC-SF |
+| 全流程需求到交付 | ~77K | **~25K** | **68%** | All SK-S-* (分批) |
+
+### 使用方式
+
+```
+① AI 启动 → 加载 L0 层（CLAUDE.md + PROMPTS.md + ROUTER.md）
+② 识别任务类型 → 查路由表按技能ID加载对应 L1 阶段文档
+③ 执行任务 → 遵循 Principle Bindings + Atomic Process + Quality Gate
+④ 复杂场景 → 按需加载 L2 Specs（影响分析/兼容性/灾备）
+⑤ 架构评审 → 加载 L3 Governance（闸门链/契约验证/角色协作）
+```
 
 ---
 
@@ -47,52 +117,42 @@
 
 ```
 阅读顺序：
-① AI_GOVERNANCE.md §1（了解 8 阶段矩阵）
-② AI_CONSTRAINTS.md §1-§3（理解行为边界）
-③ 对应阶段的 Template（按需查阅）
+① core/CLAUDE.md（7大行为原则 — 根技能树）
+② core/PROMPTS.md（8阶段原子化指令 + 10项硬约束）
+③ core/ROUTER.md（按任务类型路由到对应阶段文档）
+④ 按需加载 stages/S{N}-*.md（执行具体阶段）
 ```
 
 #### 我要发起新需求
 
 ```
 操作路径：
-① 阅读 VERSION_ITERATION.md §1（分配 REQ-ID 和初始版本号）
-② 填写 PRD_TEMPLATE.md（含反向约束和验收标准）
-③ 提交 CHANGE_REQUEST.yaml（P0-P3 分级）
-④ 进入架构评审流程
+① 加载 stages/S1-requirement.md（SK-S1-* 技能）
+② Extract REQs → Negative Constraints → User Stories → Flag Ambiguities
+③ 输出 PRD.md + USER_STORY.json
+④ 参考 specs/change-control.md §1（SemVer版本号分配）
 ```
 
 #### 我要修改已有代码
 
 ```
 操作路径：
-① 执行 [MINIMAL-CHECK] 指令（MINIMAL_CHANGE.md §8）
-   → 评估改动范围，选择最小化方案
-② 执行 [SCOPE-SCAN] 指令（改动后扫描）
-   → 输出 IMPACT_REPORT.json
-③ 填写 ROLLBACK_PLAN_TEMPLATE.md（如 P0/P1）
-④ 提交 Code Review
+① 加载 stages/S2-change.md（SK-S2-* 技能）
+② Classify ISOLATED|LOCAL|REGIONAL|GLOBAL → P0-P3
+③ 加载 stages/S7-code.md（SK-S7-* 技能）
+④ MINIMAL-CHECK → CODE → SCOPE-SCAN → 37-item Review
+⑤ 参考 specs/cross-cutting.md（影响分析+回滚预案模板）
 ```
 
 #### 我要发布新版本
 
 ```
 操作路径：
-① 执行 [COMPAT-CHECK] 指令（VERSION_COMPATIBILITY.md §8）
-   → 判定 SemVer 版本号、声明 Breaking/Non-Breaking
-② 填写 CHANGELOG_TEMPLATE.md（Keep a Changelog 格式）
-③ 执行灰度发布（AI_CONSTRAINTS.md §10.4 四阶段策略）
-④ 完成交付审计（AUDIT_REPORT_TEMPLATE.md）
+① 加载 stages/S8-audit.md（SK-S8-* 技能）
+② OWASP → P99 → Breaking Check → Rollback Test → Docs Update
+③ 参考 specs/safety.md（灾备等级）+ specs/change-control.md（回滚SLA）
+④ 输出 SECURITY_REPORT.md + BENCHMARK.log
 ```
-
-### 🔁 TDD 协同工作流
-
-本项目遵循 [AI_GOVERNANCE.md](./docs/standards/AI_GOVERNANCE.md) 第 5 阶段（TDD 驱动）规范：
-
-1. **先写必败测试** — 依据 `TEST_SPEC.js` 产出覆盖 Happy Path / Exception Path / Distributed Path 的测试用例
-2. **红绿重构** — 验证测试由红转绿，确保核心链路单元测试覆盖率 ≥ **90%**
-3. **兼容性验证** — 补充 v1→v2 / v2→v1 兼容性测试矩阵（[VERSION_COMPATIBILITY.md §6](./docs/standards/VERSION_COMPATIBILITY.md#6-兼容性测试矩阵)）
-4. **边界压测** — 包含 Chaos Testing 极端边界场景（网络延迟 / 服务不可用 / 连接池耗尽）
 
 ---
 
@@ -109,113 +169,103 @@ agent-coding/
 │   ├── AGENT_ROLE_FEASIBILITY_REPORT.md   # Agent Role 拆分方案可行性报告
 │   ├── AGENT_SKILLS_DESIGN.md             # Agent Skills 技能拆分与整合方案
 │   ├── QUICK_START.md                     # 快速上手指南
-│   └── standards/                         # 规范根目录
-│       │
-│       ├── 【核心规范】(9 份)
-│       ├── AI_GOVERNANCE.md               # 最高执行标准 — 8阶段+技术矩阵+能力总览
-│       ├── ENGINEERING_CONTRACTS.md       # 落地执行细则 — 14类契约定义
-│       ├── AI_CONSTRAINTS.md              # 执行约束规范 — 12节行为护栏
-│       ├── VERSION_ITERATION.md           # 需求版本迭代管理 — 变更控制全流程
-│       ├── VERSION_COMPATIBILITY.md       # 功能版本兼容性方案 — SemVer/多版本共存
-│       ├── MINIMAL_CHANGE.md              # 最小化改动原则 — 改动粒度/回滚保障
-│       ├── AGENTS.md                      # AI Agent（智能体）协作规范 — 7角色+通信协议+协作模式
-│       ├── CLAUDE.md                      # Claude 智能体执行规范 — 能力边界+技能映射+质量闸门
-│       └── DISASTER_RECOVERY.md           # 灾备能力方案 — RPO/RTO+多活架构+故障切换
-│
-│       └── templates/                     # 阶段文档模板 (11 份)
-│           ├── PRD_TEMPLATE.md            # 需求解析 — 含反向约束
-│           ├── ARCHITECTURE_TEMPLATE.md   # 架构设计 — 含拓扑图/伸缩契约
-│           ├── API_SPEC_TEMPLATE.md       # API契约 — OpenAPI 3.1 + 幂等设计
-│           ├── DATA_MODEL_TEMPLATE.md     # 数据建模 — CAP取舍 + 元数据字段
-│           ├── TEST_SPEC_TEMPLATE.md      # TDD测试 — 三色路径 + Chaos Testing
-│           ├── CODE_IMPLEMENTATION_TEMPLATE.md # 代码实现 — 改动预检+质量标准+交付清单
-│           ├── AI_CODE_REVIEW_CHECKLIST.md # AI代码审查 — A/B/C三类37项审查清单
-│           ├── AUDIT_REPORT_TEMPLATE.md   # 交付审计 — OWASP + 性能基准
-│           ├── CHANGELOG_TEMPLATE.md      # 变更日志 — Keep a Changelog 格式
-│           ├── IMPACT_ANALYSIS_TEMPLATE.md# 影响分析 — 四层分析 + 加权评分
-│           └── ROLLBACK_PLAN_TEMPLATE.md  # 回滚预案 — SQL/Bash/一键脚本
+│   │
+│   ├── standards-v2/                      # ★ v4.0 规范体系（技能树·原子化）
+│   │   ├── README.md                      # 技能树导航索引
+│   │   ├── core/                          # L0 核心层（每次必加载）
+│   │   │   ├── CLAUDE.md                  # SK-ROOT: 7大行为原则根技能树
+│   │   │   ├── PROMPTS.md                 # SK-CORE-EXEC: 8阶段原子化指令+10约束
+│   │   │   └── ROUTER.md                  # SK-CORE-ROUTE: 技能路由表
+│   │   ├── stages/                        # L1 阶段层（按任务加载）
+│   │   │   ├── S1-requirement.md          # SK-S1-*: 需求解析 (Perceptor)
+│   │   │   ├── S2-change.md               # SK-S2-*: 变更评估 (Reasoner)
+│   │   │   ├── S3-architecture.md         # SK-S3-*: 架构设计 (Reasoner)
+│   │   │   ├── S4-api.md                  # SK-S4-*: API契约 (Executor)
+│   │   │   ├── S5-data.md                 # SK-S5-*: 数据建模 (Executor)
+│   │   │   ├── S6-tdd.md                  # SK-S6-*: TDD驱动 (Executor)
+│   │   │   ├── S7-code.md                 # SK-S7-*: 代码实现+37项审查 (Executor)
+│   │   │   └── S8-audit.md                # SK-S8-*: 交付审计 (Monitor)
+│   │   ├── specs/                         # L2 规范参考层（复杂场景）
+│   │   │   ├── change-control.md          # SK-SPEC-CC: 版本+兼容+最小改动
+│   │   │   ├── safety.md                  # SK-SPEC-SF: AI约束+灾备
+│   │   │   └── cross-cutting.md           # SK-SPEC-CX: 横切模板
+│   │   └── governance/                    # L3 治理层（评审/审计）
+│   │       ├── GOVERNANCE.md              # SK-GOV-MATRIX: SDLC矩阵+闸门链
+│   │       ├── CONTRACTS.md               # SK-GOV-CONTRACT: 14类契约
+│   │       └── AGENTS.md                  # SK-GOV-AGENTS: 7角色+协作协议
+│   │
+│   └── standards/                         # v1 规范体系（已归档，参考用）
+│       ├── ...                            # 10份核心规范 + 11份模板
+│       └── templates/                     # 阶段文档模板
 ```
 
 ---
 
 ## 治理闭环
 
-本项目通过 **五层治理结构** 实现闭环治理：
+本项目通过 **4层技能树治理结构** 实现闭环治理：
 
-### 层次总览
-
-| 层级 | 文档 | 核心作用 | 关键产出物 |
-|:---|:---|:---|:---|
-| **L1 总纲** | `AI_GOVERNANCE.md` | 定义 AI 在全生命周期各节点的准入/准出标准（质量闸门） | 8 阶段能力矩阵、12 维覆盖总览 |
-| **L2 契约** | `ENGINEERING_CONTRACTS.md` | 规定各阶段交付物的标准化结构与 AI 校验规则 | 14 类契约定义、SemVer 校验表 |
-| **L3 约束** | `AI_CONSTRAINTS.md` | AI 行为边界、安全护栏、变更控制与回滚保障 | 12 节约束规则、7 类回滚要求 |
-| **L4 变更管理** | `VERSION_ITERATION.md` | 需求版本号、变更分级(P0-P3)、影响分析、状态机 | CR YAML、IMPACT_ANALYSIS、CHANGELOG |
-| **L5 兼容性+改动** | `VERSION_COMPATIBILITY.md` + `MINIMAL_CHANGE.md` | 版本兼容性保障 + 最小化改动管控 | COMPATIBILITY_MATRIX、IMPACT_REPORT、ROLLBACK_PLAN |
-
-### 规范间引用关系
+### 原则驱动的闸门链
 
 ```
-AI_GOVERNANCE.md (总纲 L1)
+SK-ROOT (7 Principles)
     │
-    ├──→ ENGINEERING_CONTRACTS.md (契约 L2)
-    │       ├──→ VERSION_ITERATION.md (变更管理 L4)
-    │       ├──→ VERSION_COMPATIBILITY.md (兼容性 L5)
-    │       └──→ MINIMAL_CHANGE.md (改动管控 L5)
-    │
-    ├──→ AI_CONSTRAINTS.md (约束 L3)
-    │       ├──→ VERSION_ITERATION.md (§10 变更控制)
-    │       └──→ MINIMAL_CHANGE.md (§11 回滚保障)
-    │
-    └──→ 9 个 Templates (阶段产物 L0)
-            (PRD / ARCH / API / DDL / TEST / AUDIT /
-             CHANGELOG / IMPACT_ANALYSIS / ROLLBACK_PLAN)
+    ├── P1 Think First ──→ SK-S1-01, SK-S2-01, SK-S7-01
+    ├── P2 Simplicity ───→ SK-S3-01, SK-S5-01, SK-S7-02
+    ├── P3 Surgical ─────→ SK-S2-02, SK-S7-03
+    ├── P4 Goal-Driven ──→ SK-S1-02, SK-S6-01, SK-S8-01
+    ├── P5 Security ─────→ SK-S4-01, SK-S5-02, SK-S8-02
+    ├── P6 Know Limits ──→ SK-CORE-LIMIT
+    └── P7 Communication ─→ SK-S1-03, SK-S7-04
+         │
+         ▼
+    Stage Gate Chain:
+    S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8
+    [PASS] → Next Stage  |  [FAIL] → Rework / Escalate
 ```
+
+### 原则覆盖矩阵
+
+| 原则 | L0 Core | L1 Stages | L2 Specs | L3 Gov |
+|:---|:---:|:---:|:---:|:---:|
+| P1 Think Before Acting | CLAUDE.md | S1,S2,S4,S6,S7 | safety | GOVERNANCE |
+| P2 Simplicity First | CLAUDE.md | S3,S5,S6,S7 | change-control | CONTRACTS |
+| P3 Surgical Changes | CLAUDE.md | S2,S4,S7,S8 | change-control | CONTRACTS |
+| P4 Goal-Driven | CLAUDE.md | S1,S2,S5,S6,S7,S8 | cross-cutting | GOVERNANCE |
+| P5 Security | CLAUDE.md | S3,S4,S5,S7,S8 | safety | CONTRACTS |
+| P6 Know Your Limits | CLAUDE.md | — | safety | AGENTS |
+| P7 Communication | CLAUDE.md | S1,S4,S7,S8 | cross-cutting | CONTRACTS,AGENTS |
 
 ---
 
 ## 能力覆盖总览
 
-| 能力维度 | 覆盖状态 | 负责规范 | 关键指标 |
+| 能力维度 | 覆盖状态 | 负责技能 | 关键指标 |
 |:---|:---:|:---|:---|
-| 需求解析与反向约束 | ✅ | GOV §1 + PRD_TEMPLATE | MECE 原则、反向约束清单 |
-| **需求版本迭代管理** | ✅ 🆕 | VERSION_ITERATION | SemVer REQ-ID、9 状态机、P0-P3 分级 |
-| 架构设计与容错推演 | ✅ | GOV §2 + ARCH_TEMPLATE | 7×24h 故障转移、HPA 伸缩信号 |
-| 契约定义与幂等设计 | ✅ | GOV §3 + API_TEMPLATE | OpenAPI 3.1、X-Idempotency-Key |
-| **功能版本兼容性保障** | ✅ 🆕 | VERSION_COMPATIBILITY | Breaking Change 声明、Sunset Timeline |
-| 数据建模与一致性 | ✅ | GOV §4 + DDL_TEMPLATE | CAP 取舍、Saga 类型、Online DDL |
-| TDD驱动与覆盖率 | ✅ | GOV §5 + TEST_TEMPLATE | ≥90% 覆盖率、Chaos Testing |
-| **最小化改动与影响扫描** | ✅ 🆕 | MINIMAL_CHANGE | ≤20 文件/PR、ISOLATED~GLOBAL 4 级评定 |
-| **变更控制与灰度发布** | ✅ 🆕 | AC §10 + EC §12 | 4 阶段灰度、依赖版本锁定 |
-| **回滚保障机制** | ✅ 🆕 | AC §11 + MC §5 + ROLLBACK_TEMPLATE | 7 类回滚方案、≤15min SLA |
-| 代码实施与可观测性 | ✅ | GOV §6 | OTel 埋点、DI 容器、Clean Code |
-| 交付审计与安全扫描 | ✅ | GOV §7 + AUDIT_TEMPLATE | OWASP Top 10、P99 延迟达标 |
-
----
-
-## AI 执行指令集速查
-
-| 指令 | 触发时机 | 来源 | 动作摘要 |
-|:---|:---|:---|:---|
-| `[AI-SYNC-MATRIX]` | 任务开始前 | GOV §3 | 对照矩阵检查阶段准入条件 |
-| `[VERSION-CHECK]` | 文档版本变更时 | VI §8 | 校验关联文档版本一致性 |
-| `[COMPAT-CHECK]` | 发布前 Gate | VC §8 | 判定 SemVer + Breaking 声明 + 兼容测试 |
-| `[SEMVER-AUTO]` | 代码变更完成后 | VC §8 | 自动建议下一版本号 |
-| `[SUNSET-CHECK]` | 标记废弃时 | VC §8 | 检查 Sunset 日程完整性 |
-| `[MINIMAL-CHECK]` | 代码修改前 | MC §8 | 多方案评估 + 选择最小改动 |
-| `[SCOPE-SCAN]` | 代码修改后 | MC §8 | Call Graph + Data Flow + 影响等级评定 |
-| `[ROLLBACK-VERIFY]` | 发布前 Gate | MC §8 | 回滚预案就绪性检查 |
-| `[ANTI-PATTERN-DETECT]` | 每次代码变更 | MC §8 | 9 种反模式实时检测 |
-| `[IMPACT-SCAN]` | 需求变更时 | VI §8 | 四层影响分析 + 报告输出 |
-| `[CHANGELOG-GEN]` | 变更完成后 | VI §8 | Keep a Changelog 条目自动生成 |
-| `/contract_verify` | 任意时刻 | EC §8 | 全量契约结构校验 |
+| 需求解析与反向约束 | ✅ | SK-S1-* | MECE ≥90%, 歧义检测 ≥95% |
+| 需求版本迭代管理 | ✅ | SK-SPEC-CC §1 | SemVer, P0-P3分级 |
+| 变更评估与影响分析 | ✅ | SK-S2-* | ISOLATED~GLOBAL 4级, ≤20文件/PR |
+| 架构设计与容错推演 | ✅ | SK-S3-* | 无单点故障, 100%容错定义 |
+| API契约与幂等设计 | ✅ | SK-S4-* | OpenAPI 3.1, 100%幂等 |
+| 功能版本兼容性保障 | ✅ | SK-SPEC-CC §3 | Breaking声明, Sunset Timeline |
+| 数据建模与一致性 | ✅ | SK-S5-* | CAP声明, 无SELECT *, 软删除 |
+| TDD驱动与覆盖率 | ✅ | SK-S6-* | 三色路径, ≥90%覆盖 |
+| 代码实现与反幻觉 | ✅ | SK-S7-* | 37项A/B/C审查, 0 Lint |
+| 最小化改动与影响扫描 | ✅ | SK-S7-03 | SCOPE-SCAN, 反模式检测 |
+| 交付审计与安全扫描 | ✅ | SK-S8-* | OWASP 0-high, P99达标 |
+| 灾备能力方案 | ✅ | SK-SPEC-SF §2 | L1-L4 4级灾备, AES-256 |
+| AI行为约束 | ✅ | SK-SPEC-SF §1 | 5条硬边界, 灰度4阶段 |
+| Agent协作规范 | ✅ | SK-GOV-AGENTS | 7角色, JSON-RPC 2.0 |
 
 ---
 
 ## 评测与质量
 
 - [完整评测报告](./docs/EVALUATION_REPORT.md) — 16 个文件逐份深度分析（含评分、一致性检测、改进建议）
-- 规范体系整体评级：**A- (9.04/10)**
-- 最新一次补充规范化建设：2026-04-29（新增 3 份核心规范 + 3 份模板 + 更新 3 份现有规范）
+- [深度分析报告](./docs/DEEP_ANALYSIS_REPORT.md) — AIGC-SDLC工业化开发矩阵全量深度分析
+- [Agent角色可行性报告](./docs/AGENT_ROLE_FEASIBILITY_REPORT.md) — 7角色拆分方案
+- [Agent技能设计方案](./docs/AGENT_SKILLS_DESIGN.md) — 技能拆分与整合方案
+- 规范体系整体评级：**A- (9.04/10)** → v4.0 技能树原子化重构
 
 ---
 
@@ -223,8 +273,12 @@ AI_GOVERNANCE.md (总纲 L1)
 
 | 版本 | 日期 | 变更内容 |
 |:---|:---|:---|
-| v2.0 | 2026-04-29 | **P0/P1全面改进**：新增DISASTER_RECOVERY.md（灾备方案）；新增AI_CODE_REVIEW_CHECKLIST.md（AI代码审查37项清单）；新增CODE_IMPLEMENTATION_TEMPLATE.md（阶段6模板）；新增QUICK_START.md（快速上手）；新增CI/CD Pipeline + Pre-commit Hook配置；新增Reflector（反思者）第7角色；修复5处术语不一致；更新GOV目录结构；更新EC契约数14类 |
-| v1.3 | 2026-04-29 | 新增 AGENTS.md（AI 智能体协作规范）；新增 CLAUDE.md（Claude 智能体执行规范）；更新 AI_GOVERNANCE.md（新增智能体协作章节）；更新 ENGINEERING_CONTRACTS.md（新增 Agent 协作契约）；README 更新对齐 20 文件体系 |
-| v1.2 | 2026-04-29 | 新增 AGENT_ROLE_FEASIBILITY_REPORT.md（6角色拆分方案）；新增 AGENT_SKILLS_DESIGN.md（22技能整合方案 + 多模型映射）；更新 README 对齐 18 文件体系 |
-| v1.1 | 2026-04-29 | 新增 VERSION_ITERATION / VERSION_COMPATIBILITY / MINIMAL_CHANGE 三大核心规范；新增 CHANGELOG / IMPACT_ANALYSIS / ROLLBACK_PLAN 三个模板；更新 AI_GOVERNANCE / ENGINEERING_CONTRACTS / AI_CONSTRAINTS 三份现有规范；README 全面重写对齐 15 文件体系 |
-| v1.0 | 2026-04-28 | 初始版本：AI_GOVERNANCE.md + ENGINEERING_CONTRACTS.md + 6 个基础模板 |
+| v4.0 | 2026-04-30 | **技能树原子化重构**：15份文档全面按技能树/结构化/原子化/7大行为原则规范化；引入SK-ID技能标识体系；每个文档统一结构（Principle Bindings→Atomic Process→Output Template→Quality Gate→Anti-Patterns→Dependencies）；原则覆盖矩阵贯穿4层；Anti-Patterns增加原则违反映射 |
+| v3.0 | 2026-04-29 | **4层原子化架构**：创建standards-v2目录，L0-L3分层；CLAUDE.md重写为7行为原则；PROMPTS.md压缩至≤1.5K token；ROUTER.md路由表；8阶段S1-S8独立文档；3个specs合并文档；3个governance文档 |
+| v2.2 | 2026-04-29 | **行为导向优化**：重写CLAUDE.md为7大行为原则，从284行压缩至151行；优化AI_EXECUTION_PROMPTS.md新增Anti-Hallucination Checkpoints |
+| v2.1 | 2026-04-29 | **Token优化**：新增AI_EXECUTION_PROMPTS.md + CONTEXT_ROUTER.md；设计L0-L3四层分层加载架构 |
+| v2.0 | 2026-04-29 | **P0/P1全面改进**：新增灾备方案+AI代码审查+CI/CD Pipeline+Reflector角色 |
+| v1.3 | 2026-04-29 | 新增AGENTS.md + CLAUDE.md；更新GOV+EC对齐智能体协作 |
+| v1.2 | 2026-04-29 | 新增Agent角色可行性报告+技能设计方案 |
+| v1.1 | 2026-04-29 | 新增3大核心规范+3个模板；更新3份现有规范 |
+| v1.0 | 2026-04-28 | 初始版本：AI_GOVERNANCE.md + ENGINEERING_CONTRACTS.md + 6个基础模板 |
